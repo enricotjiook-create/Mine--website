@@ -1,4 +1,20 @@
-steps
-  -name: ubuntu
-   args: ['echo', 'Hello World']
-      
+steps:
+2    - name: 'gcr.io/cloud-builders/docker'
+3      args: ['build', '-t', 'gcr.io/$PROJECT_ID/hello-world:$COMMIT_SHA', '.']
+4    - name: 'gcr.io/cloud-builders/docker'
+5      args: ['push', 'gcr.io/$PROJECT_ID/hello-world:$COMMIT_SHA']
+6    - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+7      entrypoint: gcloud
+8      args:
+9        - 'run'
+10       - 'deploy'
+11       - 'hello-world-service'
+12       - '--image'
+13       - 'gcr.io/$PROJECT_ID/hello-world:$COMMIT_SHA'
+14       - '--region'
+15       - 'europe-west1'
+16       - '--platform'
+17       - 'managed'
+18       - '--allow-unauthenticated'
+19 images:
+20   - 'gcr.io/$PROJECT_ID/hello-world:$COMMIT_SHA'
