@@ -6,23 +6,8 @@ steps:
       - '-c'
       - |
         set -euo pipefail
-
-        if [ -z "${_AR_REPOSITORY}" ] || [ "${_AR_REPOSITORY}" = "VUL_BESTAANDE_REPOSITORY_IN" ]; then
-          echo "ERROR: Vul eerst de bestaande Artifact Registry-repositorynaam in."
-          exit 1
-        fi
-
-        if [ -z "${_IMAGE_NAME}" ]; then
-          echo "ERROR: Image name ontbreekt."
-          exit 1
-        fi
-
-        gcloud run services describe keizerenrico27 \
-          --region=europe-west4 \
-          --project="${PROJECT_ID}"
-
-        gcloud artifacts repositories describe "${_AR_REPOSITORY}" \
-          --location="${_AR_LOCATION}" \
+        gcloud artifacts repositories describe mijnwebsite \
+          --location=europe-west1 \
           --project="${PROJECT_ID}"
 
   - name: 'gcr.io/cloud-builders/docker'
@@ -31,13 +16,14 @@ steps:
       - 'build'
       - '--file=Dockerfile'
       - '--tag'
-      - '${_AR_LOCATION}-docker.pkg.dev/${PROJECT_ID}/${_AR_REPOSITORY}/${_IMAGE_NAME}:${SHORT_SHA}'
+      - 'europe-west1-docker.pkg.dev/${PROJECT_ID}/mijnwebsite/gododus-website:${SHORT_SHA}'
       - '.'
 
-substitutions:
-  _AR_REPOSITORY: 'VUL_BESTAANDE_REPOSITORY_IN'
-  _AR_LOCATION: 'europe-west4'
-  _IMAGE_NAME: 'gododus-website'
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'PUSH'
+    args:
+      - 'push'
+      - 'europe-west1-docker.pkg.dev/${PROJECT_ID}/mijnwebsite/gododus-website:${SHORT_SHA}'
 
 options:
   logging: CLOUD_LOGGING_ONLY
