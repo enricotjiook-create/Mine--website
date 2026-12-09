@@ -1,6 +1,12 @@
 FROM nginx:alpine
 
-COPY index.html /usr/share/nginx/html/
+WORKDIR /usr/share/nginx/html
+
+COPY . .
+
+RUN rm -f /usr/share/nginx/html/Dockerfile \
+    /usr/share/nginx/html/cloudbuild.yaml \
+    /usr/share/nginx/html/.dockerignore
 
 RUN printf 'server {\n\
     listen ${PORT};\n\
@@ -12,6 +18,4 @@ RUN printf 'server {\n\
 
 EXPOSE 8080
 
-CMD ["/bin/sh", "-c", "envsubst '${PORT}' < /etc/nginx/conf.d/default.conf > /tmp/default.conf && mv /tmp/default.conf /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
-
-
+CMD ["/bin/sh", "-c", "export PORT=${PORT:-8080} && envsubst '${PORT}' < /etc/nginx/conf.d/default.conf > /tmp/default.conf && mv /tmp/default.conf /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
