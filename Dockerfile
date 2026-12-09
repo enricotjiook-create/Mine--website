@@ -1,31 +1,21 @@
-steps:
-  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
-    id: 'PRECHECK'
-    entrypoint: 'bash'
-    args:
-      - '-c'
-      - |
-        set -euo pipefail
-        gcloud artifacts repositories describe mijnwebsite \
-          --location=europe-west1 \
-          --project="${PROJECT_ID}"
+FROM nginx:alpine
 
-  - name: 'gcr.io/cloud-builders/docker'
-    id: 'BUILD'
-    args:
-      - 'build'
-      - '--file=Dockerfile'
-      - '--tag'
-      - 'europe-west1-docker.pkg.dev/${PROJECT_ID}/mijnwebsite/gododus-website:${SHORT_SHA}'
-      - '.'
+WORKDIR /usr/share/nginx/html
 
-  - name: 'gcr.io/cloud-builders/docker'
-    id: 'PUSH'
-    args:
-      - 'push'
-      - 'europe-west1-docker.pkg.dev/${PROJECT_ID}/mijnwebsite/gododus-website:${SHORT_SHA}'
+COPY . /usr/share/nginx/html/
 
-options:
-  logging: CLOUD_LOGGING_ONLY
+RUN rm -f /usr/share/nginx/html/Dockerfile \
+    /usr/share/nginx/html/cloudbuild.yaml \
+    /usr/share/nginx/html/.dockerignore
 
-timeout: '600s'
+RUN printf 'server {\n\
+    listen ${PORT};\n\
+    listen [::]:${PORT};\n\
+    server_name localhost;\n\
+    root /usr/share/nginx/html;\n\
+    index index.html;\n\
+}\n' > /etc/nginx/conf.d/default.conf
+
+EXPOSE 8080
+
+CMD ["/bin/sh", "-c", "export PORT=${PORT:-8080} && envsubst '${PORT}' < /etc/nginx/conf.d/default.conf > /tmp/default.conf && mv /tmp/default.conf /etc/nginx/conf.d/default.conf && nginx -g 'daemon off;'"]
